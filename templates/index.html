@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Base64 → Word</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #0f172a;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      color: #e2e8f0;
+      padding: 24px;
+    }
+
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 40px;
+      width: 100%;
+      max-width: 700px;
+      box-shadow: 0 25px 60px rgba(0,0,0,0.5);
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+
+    .logo-icon {
+      width: 44px;
+      height: 44px;
+      background: linear-gradient(135deg, #3b82f6, #6366f1);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+    }
+
+    h1 {
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: #f1f5f9;
+    }
+
+    .subtitle {
+      color: #94a3b8;
+      font-size: 0.9rem;
+      margin-bottom: 28px;
+      margin-top: 4px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 8px;
+    }
+
+    .textarea-wrapper {
+      position: relative;
+    }
+
+    textarea {
+      width: 100%;
+      height: 220px;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      color: #e2e8f0;
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: 0.82rem;
+      line-height: 1.6;
+      padding: 16px;
+      resize: vertical;
+      transition: border-color 0.2s;
+      outline: none;
+    }
+
+    textarea:focus { border-color: #3b82f6; }
+    textarea::placeholder { color: #475569; }
+
+    .clear-btn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: #334155;
+      border: none;
+      color: #94a3b8;
+      border-radius: 6px;
+      width: 28px;
+      height: 28px;
+      cursor: pointer;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s, color 0.15s;
+    }
+    .clear-btn:hover { background: #475569; color: #e2e8f0; }
+
+    .actions {
+      display: flex;
+      gap: 12px;
+      margin-top: 20px;
+    }
+
+    .btn-convert {
+      flex: 1;
+      padding: 14px;
+      background: linear-gradient(135deg, #3b82f6, #6366f1);
+      border: none;
+      border-radius: 10px;
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-convert:hover:not(:disabled) { opacity: 0.9; }
+    .btn-convert:active:not(:disabled) { transform: scale(0.98); }
+    .btn-convert:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .spinner {
+      width: 18px;
+      height: 18px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: none;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .toast {
+      margin-top: 18px;
+      padding: 12px 16px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      display: none;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .toast.error {
+      background: #450a0a;
+      border: 1px solid #991b1b;
+      color: #fca5a5;
+    }
+
+    .toast.success {
+      background: #052e16;
+      border: 1px solid #166534;
+      color: #86efac;
+    }
+
+    .char-count {
+      text-align: right;
+      font-size: 0.78rem;
+      color: #475569;
+      margin-top: 6px;
+    }
+
+    .divider {
+      border: none;
+      border-top: 1px solid #1e3a5f;
+      margin: 24px 0;
+    }
+
+    .tips {
+      font-size: 0.8rem;
+      color: #64748b;
+      line-height: 1.7;
+    }
+
+    .tips strong { color: #94a3b8; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="logo">
+      <div class="logo-icon">📄</div>
+      <h1>Base64 → Word</h1>
+    </div>
+    <p class="subtitle">Pega tu cadena base64 y descarga el archivo .docx al instante.</p>
+
+    <label for="b64input">Cadena Base64</label>
+    <div class="textarea-wrapper">
+      <textarea
+        id="b64input"
+        placeholder="Pega aquí tu cadena base64…"
+        spellcheck="false"
+        autocomplete="off"
+      ></textarea>
+      <button class="clear-btn" id="clearBtn" title="Limpiar">✕</button>
+    </div>
+    <div class="char-count"><span id="charCount">0</span> caracteres</div>
+
+    <div class="actions">
+      <button class="btn-convert" id="convertBtn" disabled>
+        <div class="spinner" id="spinner"></div>
+        <span id="btnLabel">Convertir y descargar</span>
+      </button>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <hr class="divider" />
+    <p class="tips">
+      <strong>Texto plano:</strong> se genera un documento Word con el contenido.<br>
+      <strong>Archivo .docx en base64:</strong> se descarga el original directamente.
+    </p>
+  </div>
+
+  <script>
+    const textarea   = document.getElementById('b64input');
+    const convertBtn = document.getElementById('convertBtn');
+    const clearBtn   = document.getElementById('clearBtn');
+    const spinner    = document.getElementById('spinner');
+    const btnLabel   = document.getElementById('btnLabel');
+    const toast      = document.getElementById('toast');
+    const charCount  = document.getElementById('charCount');
+
+    textarea.addEventListener('input', () => {
+      const len = textarea.value.trim().length;
+      charCount.textContent = len.toLocaleString();
+      convertBtn.disabled = len === 0;
+      hideToast();
+    });
+
+    clearBtn.addEventListener('click', () => {
+      textarea.value = '';
+      charCount.textContent = '0';
+      convertBtn.disabled = true;
+      hideToast();
+      textarea.focus();
+    });
+
+    convertBtn.addEventListener('click', async () => {
+      const raw = textarea.value.trim();
+      if (!raw) return;
+
+      setLoading(true);
+      hideToast();
+
+      try {
+        const res = await fetch('/convert', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ base64: raw }),
+        });
+
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({ error: 'Error desconocido.' }));
+          showToast('error', '⚠️ ' + (data.error || 'Error al convertir.'));
+          return;
+        }
+
+        const blob = await res.blob();
+        const url  = URL.createObjectURL(blob);
+        const a    = document.createElement('a');
+        a.href     = url;
+        a.download = 'convertido.docx';
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('success', '✔ Archivo descargado correctamente.');
+      } catch (err) {
+        showToast('error', '⚠️ No se pudo conectar con el servidor.');
+      } finally {
+        setLoading(false);
+      }
+    });
+
+    function setLoading(on) {
+      convertBtn.disabled = on;
+      spinner.style.display = on ? 'block' : 'none';
+      btnLabel.textContent = on ? 'Convirtiendo…' : 'Convertir y descargar';
+    }
+
+    function showToast(type, msg) {
+      toast.className = `toast ${type}`;
+      toast.textContent = msg;
+      toast.style.display = 'flex';
+    }
+
+    function hideToast() {
+      toast.style.display = 'none';
+    }
+  </script>
+</body>
+</html>
